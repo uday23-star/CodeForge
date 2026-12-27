@@ -4,24 +4,7 @@ import Navbar from './components/Navbar.jsx';
 import OutputConsole from './components/OutputConsole.jsx';
 
 const PLAYGROUND_TEMPLATES = {
-  python: `def count_subarrays(numbers, k, threshold):
-    count = 0
-    total = 0
-    need_sum = k * threshold
-
-    for i in range(k):
-        total = total + numbers[i]
-    if total >= need_sum:
-        count += 1
-
-    for i in range(k, len(numbers)):
-        total = total - numbers[i - k] + numbers[i]
-        if total >= need_sum:
-            count += 1
-    return count
-
-print(count_subarrays([2, 2, 2, 2, 5, 5, 5, 8], 3, 4))
-`,
+  python: `print("Hello from Python!")\n`,
   javascript: `console.log("Hello from Node.js!");\n`,
   typescript: `const msg: string = "Hello from TypeScript!";\nconsole.log(msg);\n`,
   java: `public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello from Java!");\n    }\n}\n`,

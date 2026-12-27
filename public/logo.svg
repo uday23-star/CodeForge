@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="cf-grad" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366f1" />
+      <stop offset="50%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+    <linearGradient id="cf-inner" x1="16" y1="14" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#cffafe" />
+    </linearGradient>
+  </defs>
+
+  <!-- Vibrant Gradient Squircle -->
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#cf-grad)" />
+  <rect x="4.75" y="4.75" width="54.5" height="54.5" rx="15.25" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1.5" />
+
+  <!-- Bold Interlocking Forge / Code Mark -->
+  <!-- Left Chevron -->
+  <path
+    d="M24 21L13.5 32L24 43"
+    stroke="url(#cf-inner)"
+    stroke-width="4.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Right Chevron -->
+  <path
+    d="M40 21L50.5 32L40 43"
+    stroke="url(#cf-inner)"
+    stroke-width="4.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Center Execution Bolt -->
+  <path
+    d="M35 16L27 33H33.5L29 48L38.5 30H32L35 16Z"
+    fill="#fef08a"
+  />
+</svg>

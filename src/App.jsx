@@ -317,6 +317,9 @@ export default function App() {
             onMount={(editor, monaco) => {
               editorRef.current = editor;
               monacoRef.current = monaco;
+              document.fonts?.ready?.then(() => {
+                monaco.editor.remeasureFonts();
+              });
               editor.onMouseDown((e) => {
                 const t = e.target.type;
                 if (

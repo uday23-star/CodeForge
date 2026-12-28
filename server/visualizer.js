@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { wrapWithHarnessIfNeeded } from './harness.js';
 
 const PYTHON_TRACER_TEMPLATE = `
-import sys, json, io
+import sys, json, io, math
 
 _USER_FILE = __USER_FILE__
 _MAX_STEPS = 1000
@@ -58,7 +58,13 @@ def _serialize_linked_list(obj):
 def _safe_repr(val, depth=0):
     if depth > 2:
         return repr(val)[:60]
-    if val is None or isinstance(val, (bool, int, float)):
+    if val is None or isinstance(val, (bool, int)):
+        return val
+    if isinstance(val, float):
+        if math.isnan(val):
+            return "NaN"
+        if math.isinf(val):
+            return "Infinity" if val > 0 else "-Infinity"
         return val
     if isinstance(val, str):
         return val if len(val) <= 80 else val[:77] + "..."
@@ -185,7 +191,7 @@ finally:
     sys.settrace(None)
     sys.stdout = _orig_stdout
 
-print(json.dumps({"steps": _steps, "truncated": len(_steps) >= _MAX_STEPS}))
+print(json.dumps({"steps": _steps, "truncated": len(_steps) >= _MAX_STEPS}, allow_nan=False))
 `;
 
 /**
@@ -515,7 +521,12 @@ function _serList(v) {
 
 function _safe(val, depth = 0) {
   if (depth > 2) return String(val).slice(0, 60);
-  if (val === null || val === undefined || typeof val === 'number' || typeof val === 'boolean') return val;
+  if (val === null || val === undefined || typeof val === 'boolean') return val;
+  if (typeof val === 'number') {
+    if (Number.isNaN(val)) return 'NaN';
+    if (!Number.isFinite(val)) return val > 0 ? 'Infinity' : '-Infinity';
+    return val;
+  }
   if (typeof val === 'string') return val.length <= 80 ? val : val.slice(0, 77) + '...';
   if (Array.isArray(val)) return val.slice(0, 24).map(x => _safe(x, depth + 1));
   if (val instanceof Map) {

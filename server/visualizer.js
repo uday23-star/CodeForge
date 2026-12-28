@@ -11,6 +11,7 @@ import sys, json, io
 _USER_FILE = __USER_FILE__
 _MAX_STEPS = 1000
 _steps = []
+_pending = None
 _stdout_buf = io.StringIO()
 _orig_stdout = sys.stdout
 sys.stdout = _stdout_buf
@@ -97,32 +98,19 @@ def _extract_frames(frame):
     chain.reverse()
     return chain
 
-def _tracer(frame, event, arg):
-    if frame.f_code.co_filename != _USER_FILE:
-        return _tracer
-    if event not in ("call", "line", "return", "exception"):
-        return _tracer
-    if event == "call" and frame.f_code.co_name == "<module>":
-        return _tracer
+def _flush_pending(frame, err_msg=None, ret_val=None):
+    global _pending
+    if _pending is None:
+        return
     if len(_steps) >= _MAX_STEPS:
         raise _MaxStepsReached()
-    line_no = frame.f_lineno
-    if line_no > __USER_LINE_COUNT__:
-        return _tracer
-
-    frames = _extract_frames(frame)
+    frames = _extract_frames(frame) if frame is not None else (_steps[-1]["frames"] if _steps else [])
     if not frames:
-        return _tracer
-
-    err_msg = None
-    if event == "exception" and arg:
-        err_msg = f"{arg[0].__name__}: {arg[1]}"
-    ret_val = _safe_repr(arg) if event == "return" else None
-
+        frames = [{"func": _pending["func"], "line": _pending["line"], "locals": {}}]
     _steps.append({
         "step": len(_steps) + 1,
-        "line": line_no,
-        "event": event,
+        "line": _pending["line"],
+        "event": "exception" if err_msg else _pending["event"],
         "func": frames[-1]["func"],
         "locals": frames[-1]["locals"],
         "frames": frames,
@@ -130,6 +118,32 @@ def _tracer(frame, event, arg):
         "stdout": _stdout_buf.getvalue(),
         "error": err_msg,
     })
+    _pending = None
+
+def _tracer(frame, event, arg):
+    global _pending
+    if frame.f_code.co_filename != _USER_FILE:
+        return _tracer
+    if event not in ("call", "line", "return", "exception"):
+        return _tracer
+    if event == "call" and frame.f_code.co_name == "<module>":
+        return _tracer
+    line_no = frame.f_lineno
+    if line_no > __USER_LINE_COUNT__:
+        return _tracer
+
+    func_name = "Main Block" if frame.f_code.co_name == "<module>" else frame.f_code.co_name
+
+    if event == "return":
+        _flush_pending(frame, ret_val=_safe_repr(arg))
+        return _tracer
+
+    if event == "exception" and arg:
+        _flush_pending(frame, err_msg=f"{arg[0].__name__}: {arg[1]}")
+        return _tracer
+
+    _flush_pending(frame)
+    _pending = {"line": line_no, "event": event, "func": func_name}
     return _tracer
 
 sys.stdin = io.StringIO(__STDIN_JSON__)
@@ -139,8 +153,9 @@ try:
         _code_obj = compile(_f.read(), _USER_FILE, "exec")
     _ns = {"__name__": "__main__", "__file__": _USER_FILE}
     exec(_code_obj, _ns)
+    _flush_pending(None)
 except _MaxStepsReached:
-    pass
+    _pending = None
 except SyntaxError as _sex:
     _steps.append({
         "step": 1,
@@ -153,16 +168,19 @@ except SyntaxError as _sex:
         "error": f"{type(_sex).__name__}: {_sex.msg}",
     })
 except Exception as _ex:
-    _steps.append({
-        "step": len(_steps) + 1,
-        "line": _steps[-1]["line"] if _steps else 1,
-        "event": "exception",
-        "func": "Main Block",
-        "locals": _steps[-1]["locals"] if _steps else {},
-        "frames": _steps[-1]["frames"] if _steps else [],
-        "stdout": _stdout_buf.getvalue(),
-        "error": f"{type(_ex).__name__}: {_ex}",
-    })
+    if _pending is not None:
+        _flush_pending(None, err_msg=f"{type(_ex).__name__}: {_ex}")
+    elif not _steps or _steps[-1]["error"] is None:
+        _steps.append({
+            "step": len(_steps) + 1,
+            "line": _steps[-1]["line"] if _steps else 1,
+            "event": "exception",
+            "func": "Main Block",
+            "locals": _steps[-1]["locals"] if _steps else {},
+            "frames": _steps[-1]["frames"] if _steps else [],
+            "stdout": _stdout_buf.getvalue(),
+            "error": f"{type(_ex).__name__}: {_ex}",
+        })
 finally:
     sys.settrace(None)
     sys.stdout = _orig_stdout

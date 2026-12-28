@@ -80,6 +80,15 @@ function VisualDiff({ expected = '', actual = '' }) {
   );
 }
 
+function formatCleanError(rawErr) {
+  if (!rawErr) return '';
+  return rawErr
+    .replace(/(?:[A-Za-z]:)?[^"\n]*[\\/]+codeforge-[^\\/]+[\\/]+solution\.py/gi, '<main.py>')
+    .replace(/(?:[A-Za-z]:)?[^"\n]*[\\/]+codeforge-[^\\/]+[\\/]+solution\.cjs/gi, '<main.js>')
+    .replace(/(?:[A-Za-z]:)?[^"\n]*[\\/]+codeforge-[^\\/]+[\\/]+/gi, '')
+    .trim();
+}
+
 function CopyOutputButton({ text }) {
   const [copied, setCopied] = useState(false);
   const handleCopy = () => {

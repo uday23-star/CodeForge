@@ -450,6 +450,8 @@ export default function OutputConsole({
   traceResult,
   traceStepIdx,
   onTraceStepChange,
+  activeTab: controlledTab,
+  onTabChange,
   breakpoints,
   needsStdin,
   customInput,
@@ -458,7 +460,9 @@ export default function OutputConsole({
   isPlayground,
   onJumpToLine,
 }) {
-  const [activeTab, setActiveTab] = useState('tests');
+  const [localTab, setLocalTab] = useState('tests');
+  const activeTab = controlledTab ?? localTab;
+  const setActiveTab = onTabChange ?? setLocalTab;
   const [selectedCaseIdx, setSelectedCaseIdx] = useState(0);
   const [isPlayingTrace, setIsPlayingTrace] = useState(false);
   const [pausedAtBreakpoint, setPausedAtBreakpoint] = useState(false);

@@ -38,6 +38,7 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [traceResult, setTraceResult] = useState(null);
   const [traceStepIdx, setTraceStepIdx] = useState(0);
+  const [activeConsoleTab, setActiveConsoleTab] = useState('tests');
   const [breakpoints, setBreakpoints] = useState(() => new Set());
 
   // Resizable 40% / 60% split pane
@@ -81,6 +82,10 @@ export default function App() {
     const next = val ?? '';
     setCode(next);
     localStorage.setItem(`codeforge_code_playground_${selectedLanguage}`, next);
+    if (traceResult) {
+      setTraceResult(null);
+      setTraceStepIdx(0);
+    }
   };
 
   const handleResetCode = () => {
@@ -103,13 +108,15 @@ export default function App() {
 
     const newDecos = [];
 
-    const activeStep = traceResult?.steps?.[traceStepIdx];
+    const activeStep =
+      activeConsoleTab === 'visualizer' ? traceResult?.steps?.[traceStepIdx] : null;
     if (activeStep?.line) {
       newDecos.push({
         range: new monaco.Range(activeStep.line, 1, activeStep.line, 1),
         options: {
           isWholeLine: true,
           className: 'monaco-exec-line',
+          glyphMarginClassName: 'monaco-exec-glyph',
         },
       });
       editor.revealLineInCenterIfOutsideViewport(activeStep.line);
@@ -127,7 +134,7 @@ export default function App() {
     }
 
     decorationsRef.current = editor.deltaDecorations(decorationsRef.current, newDecos);
-  }, [traceResult, traceStepIdx, breakpoints]);
+  }, [traceResult, traceStepIdx, activeConsoleTab, breakpoints]);
 
   const handleJumpToLine = (line = 1, column = 1) => {
     const editor = editorRef.current;
@@ -437,6 +444,8 @@ export default function App() {
             traceResult={traceResult}
             traceStepIdx={traceStepIdx}
             onTraceStepChange={setTraceStepIdx}
+            activeTab={activeConsoleTab}
+            onTabChange={setActiveConsoleTab}
             breakpoints={breakpoints}
             needsStdin={needsStdin}
             customInput={customInput}

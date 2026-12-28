@@ -44,6 +44,16 @@
   border-left: 3px solid #22c55e;
 }
 
+.monaco-exec-glyph {
+  width: 0 !important;
+  height: 0 !important;
+  margin-left: 6px;
+  margin-top: 5px;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid #22c55e;
+}
+
 .monaco-breakpoint-glyph {
   background: #ef4444;
   border-radius: 9999px;

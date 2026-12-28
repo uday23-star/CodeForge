@@ -78,6 +78,16 @@ function buildVerdictPayload(execution, isCustom = false) {
     if (run.timedOut) {
       status = 'Time Limit Exceeded';
       if (overallVerdict === 'Accepted' || overallVerdict === 'Executed') overallVerdict = 'Time Limit Exceeded';
+      const timeoutDiag = {
+        line: 1,
+        column: 1,
+        severity: 'error',
+        errorType: 'TimeLimitExceeded',
+        message: 'Program exceeded the 5-second execution time limit.',
+        hint: 'Check for an infinite loop or missing base case. Click Visualize to trace up to 1000 steps.',
+      };
+      allDiagnostics.push(timeoutDiag);
+      run.diagnostics = [...(run.diagnostics || []), timeoutDiag];
     } else if (run.exitCode !== 0) {
       status = 'Runtime Error';
       if (overallVerdict === 'Accepted' || overallVerdict === 'Executed') overallVerdict = 'Runtime Error';

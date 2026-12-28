@@ -312,7 +312,36 @@ export default function App() {
             height="100%"
             language={activeMonacoLang}
             value={code}
-            theme="vs-dark"
+            theme="codeforge-dark"
+            beforeMount={(monaco) => {
+              monaco.editor.defineTheme('codeforge-dark', {
+                base: 'vs-dark',
+                inherit: true,
+                rules: [
+                  { token: 'keyword', foreground: 'c678dd', fontStyle: 'bold' },
+                  { token: 'keyword.flow', foreground: 'c678dd' },
+                  { token: 'entity.name.function', foreground: '61afef' },
+                  { token: 'support.function', foreground: '61afef' },
+                  { token: 'identifier.function', foreground: '61afef' },
+                  { token: 'type', foreground: 'e5c07b' },
+                  { token: 'type.identifier', foreground: 'e5c07b' },
+                  { token: 'string', foreground: '98c379' },
+                  { token: 'number', foreground: 'd19a66' },
+                  { token: 'comment', foreground: '64748b', fontStyle: 'italic' },
+                  { token: 'operator', foreground: '56b6c2' },
+                  { token: 'delimiter', foreground: '94a3b8' },
+                ],
+                colors: {
+                  'editor.background': '#0b0f17',
+                  'editor.foreground': '#e2e8f0',
+                  'editorLineNumber.foreground': '#475569',
+                  'editorLineNumber.activeForeground': '#94a3b8',
+                  'editor.lineHighlightBackground': '#131b2b',
+                  'editorCursor.foreground': '#38bdf8',
+                  'editor.selectionBackground': '#33415599',
+                },
+              });
+            }}
             onChange={handleCodeChange}
             onMount={(editor, monaco) => {
               editorRef.current = editor;

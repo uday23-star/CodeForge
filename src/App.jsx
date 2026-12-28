@@ -320,9 +320,12 @@ export default function App() {
                 rules: [
                   { token: 'keyword', foreground: 'c678dd', fontStyle: 'bold' },
                   { token: 'keyword.flow', foreground: 'c678dd' },
+                  { token: 'function', foreground: '61afef' },
+                  { token: 'method', foreground: '61afef' },
                   { token: 'entity.name.function', foreground: '61afef' },
                   { token: 'support.function', foreground: '61afef' },
                   { token: 'identifier.function', foreground: '61afef' },
+                  { token: 'class', foreground: 'e5c07b' },
                   { token: 'type', foreground: 'e5c07b' },
                   { token: 'type.identifier', foreground: 'e5c07b' },
                   { token: 'string', foreground: '98c379' },
@@ -341,6 +344,59 @@ export default function App() {
                   'editor.selectionBackground': '#33415599',
                 },
               });
+
+              const legend = {
+                tokenTypes: ['function', 'method', 'class'],
+                tokenModifiers: ['declaration'],
+              };
+              const semLangs = ['python', 'javascript', 'typescript', 'java', 'rust', 'cpp', 'c', 'go'];
+              for (const lang of semLangs) {
+                monaco.languages.registerDocumentSemanticTokensProvider(lang, {
+                  getLegend: () => legend,
+                  provideDocumentSemanticTokens(model) {
+                    const data = [];
+                    let prevLine = 0;
+                    let prevChar = 0;
+                    const lines = model.getLinesContent();
+                    const keywords = new Set([
+                      'if', 'elif', 'else', 'for', 'while', 'return', 'def', 'class',
+                      'import', 'from', 'as', 'with', 'try', 'except', 'raise', 'in',
+                      'and', 'or', 'not', 'is', 'lambda', 'yield', 'assert', 'switch',
+                      'catch', 'throw', 'new', 'typeof', 'void', 'function', 'fn', 'func',
+                    ]);
+
+                    for (let i = 0; i < lines.length; i++) {
+                      const lineText = lines[i];
+                      // Match function/method calls & definitions: `name(` or `.name(` or `class Name`
+                      const regex = /(?:\bclass\s+([A-Za-z_]\w*)|(\.)?([A-Za-z_]\w*)\s*(?=\())/g;
+                      let m;
+                      while ((m = regex.exec(lineText)) !== null) {
+                        let startCol = 0;
+                        let len = 0;
+                        let typeIdx = 0;
+                        if (m[1]) {
+                          startCol = m.index + m[0].lastIndexOf(m[1]);
+                          len = m[1].length;
+                          typeIdx = 2; // class
+                        } else if (m[3]) {
+                          if (keywords.has(m[3])) continue;
+                          startCol = m.index + (m[2] ? 1 : 0);
+                          len = m[3].length;
+                          typeIdx = m[2] ? 1 : 0; // method or function
+                        }
+                        if (len === 0) continue;
+                        const deltaLine = i - prevLine;
+                        const deltaStart = deltaLine === 0 ? startCol - prevChar : startCol;
+                        data.push(deltaLine, deltaStart, len, typeIdx, 0);
+                        prevLine = i;
+                        prevChar = startCol;
+                      }
+                    }
+                    return { data: new Uint32Array(data) };
+                  },
+                  releaseDocumentSemanticTokens() {},
+                });
+              }
             }}
             onChange={handleCodeChange}
             onMount={(editor, monaco) => {
@@ -373,6 +429,7 @@ export default function App() {
               minimap: { enabled: false },
               scrollBeyondLastLine: false,
               smoothScrolling: true,
+              'semanticHighlighting.enabled': true,
               occurrencesHighlight: 'singleFile',
               selectionHighlight: false,
               padding: { top: 14, bottom: 14 },

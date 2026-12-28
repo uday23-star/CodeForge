@@ -91,7 +91,7 @@ export default function App() {
     setTraceStepIdx(0);
   };
 
-  // Apply Monaco error markers & live execution line highlight
+  // Apply Monaco line decorations (live execution line & breakpoints; no error highlights)
   useEffect(() => {
     const editor = editorRef.current;
     const monaco = monacoRef.current;
@@ -99,27 +99,9 @@ export default function App() {
     const model = editor.getModel();
     if (!model) return;
 
-    const diagnostics = result?.diagnostics || [];
-    const markers = diagnostics.map((d) => ({
-      startLineNumber: Math.max(1, d.line || 1),
-      startColumn: Math.max(1, d.column || 1),
-      endLineNumber: Math.max(1, d.line || 1),
-      endColumn: model.getLineMaxColumn(Math.min(model.getLineCount(), Math.max(1, d.line || 1))),
-      message: `${d.errorType}: ${d.message}`,
-      severity:
-        d.severity === 'warning'
-          ? monaco.MarkerSeverity.Warning
-          : monaco.MarkerSeverity.Error,
-    }));
-    monaco.editor.setModelMarkers(model, 'codeforge', markers);
+    monaco.editor.setModelMarkers(model, 'codeforge', []);
 
-    const newDecos = diagnostics.map((d) => ({
-      range: new monaco.Range(Math.max(1, d.line || 1), 1, Math.max(1, d.line || 1), 1),
-      options: {
-        isWholeLine: true,
-        className: 'monaco-error-line',
-      },
-    }));
+    const newDecos = [];
 
     const activeStep = traceResult?.steps?.[traceStepIdx];
     if (activeStep?.line) {
@@ -145,7 +127,7 @@ export default function App() {
     }
 
     decorationsRef.current = editor.deltaDecorations(decorationsRef.current, newDecos);
-  }, [result, traceResult, traceStepIdx, breakpoints]);
+  }, [traceResult, traceStepIdx, breakpoints]);
 
   const handleJumpToLine = (line = 1, column = 1) => {
     const editor = editorRef.current;

@@ -503,6 +503,21 @@ export default function OutputConsole({
   const diagnostics = result?.diagnostics || [];
   const testResults = result?.testResults || [];
   const activeCase = testResults[selectedCaseIdx];
+  const hasError = Boolean(
+    result &&
+      (result.verdict === 'Compile Error' ||
+        result.verdict === 'Runtime Error' ||
+        result.verdict === 'Time Limit Exceeded' ||
+        activeCase?.stderr ||
+        result?.compile?.stderr)
+  );
+  const rawErrorText = formatCleanError(
+    result?.compile?.stderr ||
+      activeCase?.stderr ||
+      (diagnostics.length > 0
+        ? diagnostics.map((d) => `Line ${d.line}: ${d.errorType}: ${d.message}`).join('\n')
+        : '')
+  );
 
   return (
     <div className="h-full flex flex-col bg-[#0b0f17] border-t border-slate-800/80">
@@ -626,7 +641,7 @@ export default function OutputConsole({
                   </div>
                 )}
 
-                {activeCase && (
+                {activeCase && !hasError && (
                   <div className="space-y-2.5">
                     {isPlayground ? (
                       <div>
@@ -669,36 +684,13 @@ export default function OutputConsole({
               </div>
             )}
 
-            {diagnostics.length > 0 && (
-              <div className="space-y-2 pt-1">
-                {diagnostics.map((d, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => onJumpToLine(d.line, d.column)}
-                    className="group cursor-pointer rounded-xl bg-rose-500/5 hover:bg-rose-500/10 border border-rose-500/25 p-3 space-y-1.5 transition"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-rose-500/20 text-rose-300">
-                          {d.errorType}
-                        </span>
-                        <span className="text-xs font-mono text-slate-300">
-                          Line {d.line}, Col {d.column}
-                        </span>
-                      </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] text-rose-300 opacity-75 group-hover:opacity-100">
-                        Jump to line <ArrowUpRight className="w-3 h-3" />
-                      </span>
-                    </div>
-                    <div className="text-xs font-mono text-rose-200">{d.message}</div>
-                    {d.hint && (
-                      <div className="flex items-start gap-2 rounded-lg bg-[#070a10] border border-slate-800 p-2 text-xs text-amber-200/90">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                        <span>{d.hint}</span>
-                      </div>
-                    )}
-                  </div>
-                ))}
+            {hasError && (
+              <div className="rounded-lg bg-[#070a10] border border-slate-800 p-4 font-mono text-xs space-y-3 overflow-x-auto">
+                <div className="text-slate-100 font-semibold">ERROR!</div>
+                <pre className="text-slate-200 whitespace-pre-wrap leading-relaxed">
+                  {rawErrorText || result?.verdict || 'Execution failed.'}
+                </pre>
+                <div className="text-slate-500 pt-1">=== Code Exited With Errors ===</div>
               </div>
             )}
           </div>

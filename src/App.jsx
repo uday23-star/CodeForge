@@ -108,8 +108,7 @@ export default function App() {
 
     const newDecos = [];
 
-    const activeStep =
-      activeConsoleTab === 'visualizer' ? traceResult?.steps?.[traceStepIdx] : null;
+    const activeStep = traceResult?.steps?.[traceStepIdx];
     if (activeStep?.line) {
       newDecos.push({
         range: new monaco.Range(activeStep.line, 1, activeStep.line, 1),

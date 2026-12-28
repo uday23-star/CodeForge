@@ -102,6 +102,8 @@ def _tracer(frame, event, arg):
         return _tracer
     if event not in ("call", "line", "return", "exception"):
         return _tracer
+    if event == "call" and frame.f_code.co_name == "<module>":
+        return _tracer
     if len(_steps) >= _MAX_STEPS:
         raise _MaxStepsReached()
     line_no = frame.f_lineno

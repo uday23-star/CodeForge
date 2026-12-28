@@ -498,7 +498,7 @@ export default function OutputConsole({
       setIsPlayingTrace(false);
       return;
     }
-    const delayMs = Math.round(650 / speed);
+    const delayMs = Math.round(280 / speed);
     const id = setTimeout(() => {
       const nextIdx = traceStepIdx + 1;
       const nextStep = steps[nextIdx];

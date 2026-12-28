@@ -845,6 +845,11 @@ export default function OutputConsole({
                         <span className="hidden sm:inline-flex items-center px-2 py-1 rounded bg-slate-800/80 border border-slate-700/70 text-[11px] font-mono text-slate-300">
                           Max Depth: {maxDepth}
                         </span>
+                        {traceResult.truncated && (
+                          <span className="inline-flex items-center px-2 py-1 rounded bg-amber-500/20 border border-amber-500/35 text-[11px] font-mono text-amber-300">
+                            Max 1000 steps
+                          </span>
+                        )}
                         {pausedAtBreakpoint && (
                           <span className="inline-flex items-center px-2 py-1 rounded bg-rose-500/20 border border-rose-500/35 text-[11px] font-mono text-rose-300">
                             Breakpoint L{current.line}

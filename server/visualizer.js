@@ -9,11 +9,14 @@ const PYTHON_TRACER_TEMPLATE = `
 import sys, json, io
 
 _USER_FILE = __USER_FILE__
-_MAX_STEPS = 300
+_MAX_STEPS = 1000
 _steps = []
 _stdout_buf = io.StringIO()
 _orig_stdout = sys.stdout
 sys.stdout = _stdout_buf
+
+class _MaxStepsReached(BaseException):
+    pass
 
 def _get_node_val(obj):
     for attr in ("val", "value", "data", "key"):
@@ -100,7 +103,7 @@ def _tracer(frame, event, arg):
     if event not in ("call", "line", "return", "exception"):
         return _tracer
     if len(_steps) >= _MAX_STEPS:
-        return None
+        raise _MaxStepsReached()
     line_no = frame.f_lineno
     if line_no > __USER_LINE_COUNT__:
         return _tracer
@@ -134,6 +137,19 @@ try:
         _code_obj = compile(_f.read(), _USER_FILE, "exec")
     _ns = {"__name__": "__main__", "__file__": _USER_FILE}
     exec(_code_obj, _ns)
+except _MaxStepsReached:
+    pass
+except SyntaxError as _sex:
+    _steps.append({
+        "step": 1,
+        "line": _sex.lineno or 1,
+        "event": "exception",
+        "func": "Main Block",
+        "locals": {},
+        "frames": [{"func": "Main Block", "line": _sex.lineno or 1, "locals": {}}],
+        "stdout": _stdout_buf.getvalue(),
+        "error": f"{type(_sex).__name__}: {_sex.msg}",
+    })
 except Exception as _ex:
     _steps.append({
         "step": len(_steps) + 1,
@@ -403,10 +419,24 @@ async function visualizeJsOrTs({ language, code }) {
     if (sf.parseDiagnostics?.length) {
       const d = sf.parseDiagnostics[0];
       const { line } = sf.getLineAndCharacterOfPosition(d.start || 0);
+      const errLine = line + 1;
+      const errMsg = ts.flattenDiagnosticMessageText(d.messageText, '\n');
       return {
         supported: true,
-        steps: [],
-        error: `Line ${line + 1}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`,
+        truncated: false,
+        steps: [
+          {
+            step: 1,
+            line: errLine,
+            event: 'exception',
+            func: 'Main Block',
+            locals: {},
+            frames: [{ func: 'Main Block', line: errLine, locals: {} }],
+            returnVal: null,
+            stdout: '',
+            error: `SyntaxError: ${errMsg}`,
+          },
+        ],
       };
     }
     jsCode = ts.transpileModule(code, {
@@ -424,7 +454,7 @@ async function visualizeJsOrTs({ language, code }) {
     const runnerPath = path.join(tmpDir, 'viz_runner.cjs');
     const runnerSrc = `
 const _steps = [];
-const _MAX = 300;
+const _MAX = 1000;
 let _stdout = '';
 const _origLog = console.log;
 console.log = (...args) => {
@@ -505,7 +535,7 @@ function __cfPop() {
 }
 
 function __cfTrace(line, event, func, getLocals, retVal) {
-  if (_steps.length >= _MAX) return;
+  if (_steps.length >= _MAX) throw new Error('__CF_MAX_STEPS__');
   const top = _stack[_stack.length - 1];
   if (top) {
     top.line = line;
@@ -533,17 +563,19 @@ try {
 ${instrumented}
 __cfTrace(_steps.length ? _steps[_steps.length - 1].line : 1, 'line', 'Main Block', () => ({}));
 } catch (err) {
-  _steps.push({
-    step: _steps.length + 1,
-    line: _steps.length ? _steps[_steps.length - 1].line : 1,
-    event: 'exception',
-    func: _stack[_stack.length - 1]?.func || 'Main Block',
-    locals: {},
-    frames: _steps.length ? _steps[_steps.length - 1].frames : [],
-    returnVal: null,
-    stdout: _stdout,
-    error: err.name + ': ' + err.message,
-  });
+  if (err && err.message !== '__CF_MAX_STEPS__') {
+    _steps.push({
+      step: _steps.length + 1,
+      line: _steps.length ? _steps[_steps.length - 1].line : 1,
+      event: 'exception',
+      func: _stack[_stack.length - 1]?.func || 'Main Block',
+      locals: {},
+      frames: _steps.length ? _steps[_steps.length - 1].frames : [],
+      returnVal: null,
+      stdout: _stdout,
+      error: err.name + ': ' + err.message,
+    });
+  }
 }
 
 process.stdout.write(JSON.stringify({ steps: _steps, truncated: _steps.length >= _MAX }));
